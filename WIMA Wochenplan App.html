@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIMA Wochenplan App — Produktionsplanung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       DESIGN-TOKENS & GRUNDSTILE (MODERNE INDUSTRIELLE OBERFLÄCHE)
+       ========================================================================= */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --accent-indigo: #4f46e5;
+      --accent-indigo-soft: #eef2ff;
+      --accent-emerald: #059669;
+      --accent-emerald-soft: #ecfdf5;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fffbeb;
+      --accent-rose: #e11d48;
+      --accent-rose-soft: #fff1f2;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+      --bottom-nav-h: 72px;
+      --top-header-h: 66px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       KOPFZEILE & NAVIGATION
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: var(--top-header-h);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .desktop-nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .desktop-nav-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    .desktop-nav-btn.active {
+      background: var(--accent-indigo);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-emerald);
+      background: var(--accent-emerald-soft);
+      border: 1px solid #a7f3d0;
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .save-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* =========================================================================
+       HAUPTCONTAINER & MOBILE UNTEN-NAVIGATION
+       ========================================================================= */
+    .app-main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px 14px calc(var(--bottom-nav-h) + 24px);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--bottom-nav-h);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-color);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 50;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    .bottom-nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 4px;
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .bottom-nav-btn.active {
+      color: var(--accent-indigo);
+    }
+
+    .bottom-nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 22%;
+      right: 22%;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--accent-indigo);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 7px;
+      right: calc(50% - 22px);
+      background: var(--accent-rose);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: var(--radius-full);
+      line-height: 1.2;
+    }
+
+    /* =========================================================================
+       KARTEN, BUTTONS, EINGABEFELDER & BADGES
+       ========================================================================= */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 3px 0 0;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #4338ca;
+      border-color: #4338ca;
+    }
+
+    .btn-soft-indigo {
+      background: var(--accent-indigo-soft);
+      border-color: #c7d2fe;
+      color: var(--accent-indigo);
+    }
+
+    .btn-soft-indigo:hover {
+      background: #e0e7ff;
+    }
+
+    .btn-soft-rose {
+      background: var(--accent-rose-soft);
+      border-color: #fecdd3;
+      color: var(--accent-rose);
+    }
+
+    .btn-soft-rose:hover {
+      background: #ffe4e6;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 11.5px;
+    }
+
+    .input, .select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent-indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .input-compact {
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .badge-indigo {
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo);
+    }
+
+    .badge-emerald {
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+    }
+
+    .badge-amber {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid #fde68a;
+    }
+
+    .badge-rose {
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+      border: 1px solid #fecdd3;
+    }
+
+    .badge-slate {
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       ANSICHT 1: ÜBERSICHT
+       ========================================================================= */
+    .week-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .week-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .week-info-pill {
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo);
+      border: 1px solid #c7d2fe;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .kpi-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--bg-muted);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .progress-markers {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      font-weight: 600;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .machines-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .machine-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .machine-card:hover {
+      border-color: var(--accent-indigo);
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+
+    .machine-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .machine-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .machine-profile {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .machine-total-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .machine-total-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-indigo);
+      line-height: 1.1;
+    }
+
+    .machine-total-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .machine-days-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .day-mini {
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+
+    .day-mini-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .day-mini-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+
+    .machine-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    /* =========================================================================
+       ANSICHT 2: MASCHINEN
+       ========================================================================= */
+    .machine-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+
+    .machine-pill {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-width: 144px;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .machine-pill:hover {
+      border-color: var(--accent-indigo);
+    }
+
+    .machine-pill.active {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .machine-pill.active .pill-sub,
+    .machine-pill.active .pill-total {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .pill-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-total {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-indigo);
+      margin-top: 2px;
+    }
+
+    .daily-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .daily-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .daily-box.saturday {
+      background: var(--accent-amber-soft);
+      border-color: #fde68a;
+    }
+
+    .daily-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .daily-box-pcs {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent-indigo);
+    }
+
+    .daily-box.saturday .daily-box-pcs {
+      color: var(--accent-amber);
+    }
+
+    .daily-box-summary {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .add-entry-form {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    /* =========================================================================
+       TABELLEN & MOBILE KARTEN
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-surface);
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.row-missing {
+      background: #fff1f2;
+    }
+
+    tr.row-missing td:first-child {
+      border-left: 3px solid var(--accent-rose);
+    }
+
+    .mobile-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .entry-mobile-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      background: var(--bg-surface);
+    }
+
+    .entry-mobile-card.row-missing {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      border-left: 4px solid var(--accent-rose);
+    }
+
+    .desktop-only-table {
+      display: none;
+    }
+
+    /* =========================================================================
+       ANSICHT 3: ARTIKEL
+       ========================================================================= */
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .highlight-flash {
+      animation: flashRow 1.8s ease;
+    }
+
+    @keyframes flashRow {
+      0% { background-color: #fef08a; }
+      100% { background-color: transparent; }
+    }
+
+    /* =========================================================================
+       TOAST & BESTÄTIGUNGSDIALOG
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--bottom-nav-h) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 70;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS (TABLET & DESKTOP)
+       ========================================================================= */
+    @media (min-width: 640px) {
+      .brand-sub {
+        display: block;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .daily-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .filters-bar {
+        grid-template-columns: 2fr 1fr auto;
+        align-items: center;
+      }
+
+      .add-entry-form {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 900px) {
+      .app-main {
+        padding: 20px 24px 40px;
+      }
+
+      .desktop-nav {
+        display: inline-flex;
+      }
+
+      .bottom-nav {
+        display: none;
+      }
+
+      .toast {
+        bottom: 24px;
+      }
+
+      .week-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .machines-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .daily-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      .add-entry-form {
+        grid-template-columns: 150px 1.6fr 100px 140px auto;
+        align-items: end;
+      }
+
+      .desktop-only-table {
+        display: block;
+      }
+
+      .mobile-cards-list {
+        display: none;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      .machines-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- KOPFZEILE -->
+  <header class="app-header">
+    <div class="brand-box">
+      <div class="brand-logo" aria-hidden="true">W</div>
+      <div>
+        <h1 class="brand-title">WIMA Wochenplan App</h1>
+        <div class="brand-sub">Produktionsplanung • Echtzeit-Berechnung • Lokale Speicherung</div>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Hauptnavigation">
+      <button type="button" class="desktop-nav-btn active" data-tab="overview">
+        <span>📊</span> Übersicht
+      </button>
+      <button type="button" class="desktop-nav-btn" data-tab="machines">
+        <span>⚙️</span> Maschinen
+      </button>
+      <button type="button" class="desktop-nav-btn" data-tab="articles">
+        <span>📦</span> Artikel <span id="desktop-missing-badge" class="badge badge-rose" style="display:none;">0</span>
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <div class="save-pill" title="Alle Änderungen werden automatisch lokal gespeichert">
+        <span class="save-dot"></span>
+        <span>Automatisch gespeichert</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-header-json" title="Als JSON exportieren">JSON</button>
+      <button type="button" class="btn btn-sm btn-primary" id="btn-header-csv" title="Als CSV exportieren">CSV</button>
+      <button type="button" class="btn btn-sm btn-soft-rose" id="btn-header-reset" title="Auf Ausgangsdaten zurücksetzen">Zurücksetzen</button>
+    </div>
+  </header>
+
+  <!-- HAUPTBEREICH -->
+  <main class="app-main" id="app-main">
+    <!-- TAB 1: ÜBERSICHT -->
+    <section id="view-overview" class="tab-view">
+      <div class="card week-bar">
+        <div>
+          <div class="week-info-pill" id="week-display-pill">KW 50 | 7.12. – 12.12.2026</div>
+          <div class="card-subtitle" id="week-rollover-hint">Wochenwechsel-Wochentag: 6 (Samstag) • Basis: KW 50 (07.12.2026)</div>
+        </div>
+
+        <div class="week-controls">
+          <button type="button" class="btn" id="btn-week-prev">← Vorherige</button>
+          <button type="button" class="btn btn-soft-indigo" id="btn-week-current">Aktuelle (KW 50)</button>
+          <button type="button" class="btn" id="btn-week-next">Nächste →</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-secondary);">
+            <span>Wochenwechsel-Tag:</span>
+            <select id="rollover-day-select" class="select input-compact" style="width:128px;">
+              <option value="1">1 = Montag</option>
+              <option value="2">2 = Dienstag</option>
+              <option value="3">3 = Mittwoch</option>
+              <option value="4">4 = Donnerstag</option>
+              <option value="5">5 = Freitag</option>
+              <option value="6" selected>6 = Samstag</option>
+              <option value="7">7 = Sonntag</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- KPI-KARTEN -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">TOTAL ALLE WIMAS (Mo.–Fr.)</div>
+          <div class="kpi-value tabular-nums" id="kpi-total-pcs">4.636</div>
+          <div class="kpi-sub">
+            <span class="badge badge-amber tabular-nums" id="kpi-sat-badge">Sa. (nicht im TOTAL): 60 Stück</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Soll (min) — Wochenziel</div>
+          <div class="kpi-value tabular-nums">6.800</div>
+          <div class="kpi-sub" id="kpi-soll-status"></div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Höchstleistung (max)</div>
+          <div class="kpi-value tabular-nums">7.264</div>
+          <div class="kpi-sub" id="kpi-max-pct">0% von Höchstleistung</div>
+        </div>
+      </div>
+
+      <!-- FORTSCHRITTSBALKEN -->
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header" style="margin-bottom: 6px;">
+          <div>
+            <h2 class="card-title">Wochenfortschritt im Vergleich zu Soll (6.800) und Höchstleistung (7.264)</h2>
+            <p class="card-subtitle">Auswertung für Montag bis Freitag (Samstag wird separat ausgewiesen und zählt nicht zum TOTAL)</p>
+          </div>
+          <span class="badge badge-indigo tabular-nums" id="progress-ratio-badge">4.636 / 7.264</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="7264" id="capacity-progressbar">
+          <div class="progress-fill" id="capacity-progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <div class="progress-markers tabular-nums">
+          <span>0 Stück</span>
+          <span style="color: var(--accent-amber);">▲ Soll (min): 6.800</span>
+          <span style="color: var(--accent-indigo);">Max: 7.264</span>
+        </div>
+      </div>
+
+      <!-- MASCHINEN-ÜBERSICHTSKARTEN -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Tages- und Wochensummen aller Maschinen</h2>
+            <p class="card-subtitle">Klicken Sie auf eine Maschine, um Tageswerte und Einträge direkt zu bearbeiten</p>
+          </div>
+        </div>
+        <div class="machines-grid" id="overview-machines-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MASCHINEN -->
+    <section id="view-machines" class="tab-view" style="display:none;">
+      <div class="machine-pills" id="machine-selector-pills" role="tablist" aria-label="Maschinenauswahl"></div>
+
+      <div class="card" id="machine-detail-card">
+        <div class="card-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h2 class="card-title" id="active-machine-title" style="font-size:18px;">WIMA2</h2>
+              <span class="badge badge-indigo tabular-nums" id="active-machine-total-badge">TOTAL Mo.–Fr.: 799 Stück</span>
+              <span class="badge badge-amber tabular-nums" id="active-machine-sat-badge">Sa. (nicht im TOTAL): 0 Stück</span>
+            </div>
+            <p class="card-subtitle" id="active-machine-profile"></p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-back-overview">← Zurück zur Übersicht</button>
+        </div>
+
+        <!-- TAGESÜBERSICHT MO.–SA. -->
+        <div class="daily-grid" id="machine-daily-grid"></div>
+
+        <!-- FORMULAR: NEUEN EINTRAG HINZUFÜGEN -->
+        <form class="add-entry-form" id="add-entry-form">
+          <div class="form-field">
+            <label for="new-entry-date">Datum / Tag</label>
+            <input type="date" id="new-entry-date" class="input input-compact" required />
+          </div>
+          <div class="form-field">
+            <label for="new-entry-article">Artikelauswahl</label>
+            <select id="new-entry-article" class="select input-compact" required></select>
+          </div>
+          <div class="form-field">
+            <label for="new-entry-count">Anzahl (x)</label>
+            <input type="number" id="new-entry-count" class="input input-compact tabular-nums" min="1" step="1" value="1" required />
+          </div>
+          <div class="form-field">
+            <label for="new-entry-override">Abw. Stück/Einheit</label>
+            <input type="number" id="new-entry-override" class="input input-compact tabular-nums" min="1" step="1" placeholder="Standard" />
+          </div>
+          <div class="form-field">
+            <button type="submit" class="btn btn-primary" style="width:100%;">+ Eintrag hinzufügen</button>
+          </div>
+        </form>
+
+        <!-- DESKTOP-TABELLE DER EINTRÄGE -->
+        <div class="table-wrap desktop-only-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum / Tag</th>
+                <th>Artikel</th>
+                <th style="text-align:right;">Anzahl (x)</th>
+                <th style="text-align:right;">Abw. Stk/Einh</th>
+                <th style="text-align:right;">Stk/Einh (ber.)</th>
+                <th style="text-align:right;">Stück gesamt</th>
+                <th style="text-align:center;">Status / Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="machine-entries-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- MOBILE KARTEN DER EINTRÄGE -->
+        <div class="mobile-cards-list" id="machine-entries-mobile"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ARTIKEL -->
+    <section id="view-articles" class="tab-view" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Artikelstammdaten & Planung</h2>
+            <p class="card-subtitle">Fehlende Stück/Einheit-Werte werden rot markiert und in den Summen als 0 bzw. fehlend behandelt</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-toggle-add-article">+ Neuer Artikel</button>
+        </div>
+
+        <!-- FORMULAR: NEUEN ARTIKEL ANLEGEN -->
+        <form id="add-article-form" class="add-entry-form" style="display:none; margin-bottom:14px;">
+          <div class="form-field">
+            <label for="new-art-number">Artikelnummer</label>
+            <input type="text" id="new-art-number" class="input input-compact" placeholder="z. B. 20999888" required />
+          </div>
+          <div class="form-field">
+            <label for="new-art-machine">Standard-Maschine</label>
+            <select id="new-art-machine" class="select input-compact">
+              <option value="WIMA2">WIMA2</option>
+              <option value="WIMA3">WIMA3</option>
+              <option value="WIMA5">WIMA5</option>
+              <option value="WIMA6">WIMA6</option>
+              <option value="WIMA7">WIMA7</option>
+              <option value="WIMA8">WIMA8</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="new-art-desc">Profil / Bezeichnung</label>
+            <input type="text" id="new-art-desc" class="input input-compact" placeholder="z. B. Profil 030" />
+          </div>
+          <div class="form-field">
+            <label for="new-art-unit">Stück pro Einheit</label>
+            <input type="number" id="new-art-unit" class="input input-compact tabular-nums" min="1" step="1" placeholder="z. B. 48" />
+          </div>
+          <div class="form-field">
+            <button type="submit" class="btn btn-primary" style="width:100%;">Artikel speichern</button>
+          </div>
+        </form>
+
+        <!-- FILTER & SUCHE -->
+        <div class="filters-bar">
+          <input type="search" id="article-search-input" class="input input-compact" placeholder="🔍 Suche nach Artikelnummer, Maschine oder Profil..." />
+          <select id="article-machine-filter" class="select input-compact">
+            <option value="ALL">Alle Maschinen</option>
+            <option value="WIMA2">WIMA2</option>
+            <option value="WIMA3">WIMA3</option>
+            <option value="WIMA5">WIMA5</option>
+            <option value="WIMA6">WIMA6</option>
+            <option value="WIMA7">WIMA7</option>
+            <option value="WIMA8">WIMA8</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="btn-filter-missing">
+            <span>⚠️</span> Nur fehlende Stück/Einheit
+          </button>
+        </div>
+
+        <!-- DESKTOP-TABELLE DER ARTIKEL -->
+        <div class="table-wrap desktop-only-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Artikelnummer</th>
+                <th>Standard-Maschine</th>
+                <th>Profil / Bezeichnung</th>
+                <th style="text-align:right;width:130px;">Stück pro Einheit</th>
+                <th style="text-align:right;width:135px;">Auftragsmenge</th>
+                <th style="text-align:right;">Geplant (Stück)</th>
+                <th style="text-align:right;">Rest (Stück)</th>
+                <th style="text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="articles-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- MOBILE KARTEN DER ARTIKEL -->
+        <div class="mobile-cards-list" id="articles-mobile"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE UNTEN-NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" class="bottom-nav-btn active" data-tab="overview">
+      <span style="font-size:18px;">📊</span>
+      <span>Übersicht</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab="machines">
+      <span style="font-size:18px;">⚙️</span>
+      <span>Maschinen</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab="articles">
+      <span style="font-size:18px;">📦</span>
+      <span>Artikel</span>
+      <span id="mobile-missing-badge" class="nav-badge" style="display:none;">0</span>
+    </button>
+  </nav>
+
+  <!-- BESTÄTIGUNGSDIALOG -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-box">
+      <h3 id="confirm-modal-title" style="margin:0 0 8px;font-size:17px;font-weight:800;">Bestätigung erforderlich</h3>
+      <p id="confirm-modal-text" style="margin:0 0 18px;font-size:13.5px;color:var(--text-secondary);"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn" id="confirm-modal-cancel">Abbrechen</button>
+        <button type="button" class="btn btn-soft-rose" id="confirm-modal-ok">Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST-MELDUNG -->
+  <div class="toast" id="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. KONSTANTEN & VOREINGESTELLTE DATEN (KW 50 | 7.12. – 12.12.2026)
+       ========================================================================= */
+    const STORAGE_KEY = 'wima_wochenplan_de_v1';
+    const BASE_WEEK_START = '2026-12-07'; // Montag, KW 50 (7.12.2026)
+    const SOLL_MIN = 6800;
+    const HOECHST_MAX = 7264;
+
+    const MACHINES_META = [
+      { id: 'WIMA2', name: 'WIMA2', profile: 'Profil 025 + 029' },
+      { id: 'WIMA3', name: 'WIMA3', profile: 'Profil 20031686 + 035 + 002 + 003 + 20134806 (inox)' },
+      { id: 'WIMA5', name: 'WIMA5', profile: 'Profil 030' },
+      { id: 'WIMA6', name: 'WIMA6', profile: 'Profil 029 + 030 MINICAP Nur Kurze Band' },
+      { id: 'WIMA7', name: 'WIMA7', profile: 'Profil 030 + 686' },
+      { id: 'WIMA8', name: 'WIMA8', profile: 'Profil 029 Nur Kurze Band' }
+    ];
+
+    /**
+     * Erzeugt die vollständigen Ausgangsdaten für KW 50 (7.12. – 12.12.2026).
+     */
+    function createInitialData() {
+      const articles = [
+        { number: '10001993', machine: 'WIMA3', desc: 'Profil 035', unitSize: 12, orderQty: null },
+        { number: '10007912', machine: 'WIMA5', desc: 'Profil 030', unitSize: 15, orderQty: null },
+        { number: '1008855', machine: 'WIMA2', desc: 'Profil 029', unitSize: null, orderQty: null },
+        { number: '112-097', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: 24, orderQty: null },
+        { number: '112-106', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '112-111', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '112-115', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '112-131', machine: 'WIMA3', desc: 'Profil 002', unitSize: 60, orderQty: null },
+        { number: '112-139', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: null, orderQty: null },
+        { number: '112-272', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '112-273', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: null, orderQty: null },
+        { number: '112-274', machine: 'WIMA8', desc: 'Profil 029 Nur Kurze Band', unitSize: 80, orderQty: null },
+        { number: '112-275', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: 48, orderQty: null },
+        { number: '112-283', machine: 'WIMA6', desc: 'Profil 029 + 030 MINICAP', unitSize: 80, orderQty: null },
+        { number: '112-284', machine: 'WIMA6', desc: 'Profil 029 + 030 MINICAP', unitSize: 80, orderQty: null },
+        { number: '112-285', machine: 'WIMA6', desc: 'Profil 029 + 030 MINICAP', unitSize: 80, orderQty: null },
+        { number: '112-286', machine: 'WIMA6', desc: 'Profil 029 + 030 MINICAP', unitSize: 80, orderQty: null },
+        { number: '112-287', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: 15, orderQty: null },
+        { number: '112-299', machine: 'WIMA3', desc: 'Profil 003', unitSize: 12, orderQty: null },
+        { number: '112-304', machine: 'WIMA3', desc: 'Profil 003', unitSize: 12, orderQty: null },
+        { number: '112-305', machine: 'WIMA5', desc: 'Profil 030', unitSize: 45, orderQty: null },
+        { number: '112-309', machine: 'WIMA3', desc: 'Profil 002', unitSize: 12, orderQty: null },
+        { number: '112-310', machine: 'WIMA3', desc: 'Profil 003', unitSize: 24, orderQty: null },
+        { number: '112-329', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: 48, orderQty: null },
+        { number: '112-331', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: 40, orderQty: null },
+        { number: '112-335', machine: 'WIMA3', desc: 'Profil 003', unitSize: 12, orderQty: null },
+        { number: '20032383', machine: 'WIMA6', desc: 'Profil 029 + 030 MINICAP', unitSize: 45, orderQty: null },
+        { number: '20034061', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: 48, orderQty: null },
+        { number: '20034144', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '20043251', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: 80, orderQty: null },
+        { number: '20064359', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '20067545', machine: 'WIMA3', desc: 'Profil 20031686', unitSize: null, orderQty: null },
+        { number: '20078151', machine: 'WIMA8', desc: 'Profil 029 Nur Kurze Band', unitSize: 48, orderQty: null },
+        { number: '20081514', machine: 'WIMA8', desc: 'Profil 029 Nur Kurze Band', unitSize: 48, orderQty: null },
+        { number: '20087486', machine: 'WIMA3', desc: 'Profil 035', unitSize: 12, orderQty: null },
+        { number: '20099733', machine: 'WIMA3', desc: 'Profil 20031686', unitSize: 24, orderQty: null },
+        { number: '20108622', machine: 'WIMA3', desc: 'Profil 20134806 (inox)', unitSize: 24, orderQty: null },
+        { number: '20108799', machine: 'WIMA3', desc: 'Profil 20031686', unitSize: null, orderQty: null },
+        { number: '20108965', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: null, orderQty: null },
+        { number: '20112150', machine: 'WIMA2', desc: 'Profil 025 + 029', unitSize: null, orderQty: null },
+        { number: '20112192', machine: 'WIMA3', desc: 'Profil 035', unitSize: 24, orderQty: null },
+        { number: '20115199', machine: 'WIMA3', desc: 'Profil 20031686', unitSize: null, orderQty: null },
+        { number: '20122918', machine: 'WIMA3', desc: 'Profil 20134806 (inox)', unitSize: 12, orderQty: null },
+        { number: '20124376', machine: 'WIMA7', desc: 'Profil 030 + 686', unitSize: null, orderQty: null },
+        { number: '20140351', machine: 'WIMA5', desc: 'Profil 030', unitSize: null, orderQty: null },
+        { number: '20140810', machine: 'WIMA3', desc: 'Profil 20134806 (inox)', unitSize: 12, orderQty: null },
+        { number: '20141166', machine: 'WIMA3', desc: 'Profil 20134806 (inox)', unitSize: 12, orderQty: null }
+      ];
+
+      const entries = [
+        // WIMA2 -> Mo 240, Di 159, Mi 224, Do 176, Fr 0, Sa 0 => TOTAL Mo.–Fr. 799
+        { id: 'w2-1', machine: 'WIMA2', date: '2026-12-07', articleNumber: '112-275', count: 4, overrideUnit: null },
+        { id: 'w2-2', machine: 'WIMA2', date: '2026-12-07', articleNumber: '112-329', count: 1, overrideUnit: null },
+        { id: 'w2-3', machine: 'WIMA2', date: '2026-12-08', articleNumber: '112-275', count: 3, overrideUnit: null },
+        { id: 'w2-4', machine: 'WIMA2', date: '2026-12-08', articleNumber: '112-287', count: 1, overrideUnit: 15 },
+        { id: 'w2-5', machine: 'WIMA2', date: '2026-12-09', articleNumber: '112-275', count: 3, overrideUnit: null },
+        { id: 'w2-6', machine: 'WIMA2', date: '2026-12-09', articleNumber: '112-331', count: 2, overrideUnit: null },
+        { id: 'w2-7', machine: 'WIMA2', date: '2026-12-10', articleNumber: '112-331', count: 2, overrideUnit: null },
+        { id: 'w2-8', machine: 'WIMA2', date: '2026-12-10', articleNumber: '112-275', count: 2, overrideUnit: null },
+        { id: 'w2-9', machine: 'WIMA2', date: '2026-12-11', articleNumber: '20108965', count: 1, overrideUnit: null },
+        { id: 'w2-10', machine: 'WIMA2', date: '2026-12-11', articleNumber: '1008855', count: 2, overrideUnit: null },
+        { id: 'w2-11', machine: 'WIMA2', date: '2026-12-11', articleNumber: '20112150', count: 1, overrideUnit: null },
+
+        // WIMA3 -> Mo 96, Di 48, Mi 132, Do 84, Fr 72, Sa 0 => TOTAL Mo.–Fr. 432
+        { id: 'w3-1', machine: 'WIMA3', date: '2026-12-07', articleNumber: '20115199', count: 2, overrideUnit: null },
+        { id: 'w3-2', machine: 'WIMA3', date: '2026-12-07', articleNumber: '20099733', count: 4, overrideUnit: 24 },
+        { id: 'w3-3', machine: 'WIMA3', date: '2026-12-07', articleNumber: '20067545', count: 2, overrideUnit: null },
+        { id: 'w3-4', machine: 'WIMA3', date: '2026-12-08', articleNumber: '20115199', count: 2, overrideUnit: null },
+        { id: 'w3-5', machine: 'WIMA3', date: '2026-12-08', articleNumber: '20112192', count: 1, overrideUnit: 24 },
+        { id: 'w3-6', machine: 'WIMA3', date: '2026-12-08', articleNumber: '20115199', count: 2, overrideUnit: null },
+        { id: 'w3-7', machine: 'WIMA3', date: '2026-12-08', articleNumber: '20067545', count: 1, overrideUnit: null },
+        { id: 'w3-8', machine: 'WIMA3', date: '2026-12-08', articleNumber: '20087486', count: 2, overrideUnit: 12 },
+        { id: 'w3-9', machine: 'WIMA3', date: '2026-12-09', articleNumber: '20087486', count: 3, overrideUnit: 12 },
+        { id: 'w3-10', machine: 'WIMA3', date: '2026-12-09', articleNumber: '112-131', count: 1, overrideUnit: 60 },
+        { id: 'w3-11', machine: 'WIMA3', date: '2026-12-09', articleNumber: '112-309', count: 1, overrideUnit: 12 },
+        { id: 'w3-12', machine: 'WIMA3', date: '2026-12-09', articleNumber: '10001993', count: 1, overrideUnit: 12 },
+        { id: 'w3-13', machine: 'WIMA3', date: '2026-12-09', articleNumber: '20122918', count: 1, overrideUnit: 12 },
+        { id: 'w3-14', machine: 'WIMA3', date: '2026-12-10', articleNumber: '20115199', count: 2, overrideUnit: null },
+        { id: 'w3-15', machine: 'WIMA3', date: '2026-12-10', articleNumber: '20067545', count: 1, overrideUnit: null },
+        { id: 'w3-16', machine: 'WIMA3', date: '2026-12-10', articleNumber: '20141166', count: 1, overrideUnit: 12 },
+        { id: 'w3-17', machine: 'WIMA3', date: '2026-12-10', articleNumber: '112-310', count: 2, overrideUnit: 24 },
+        { id: 'w3-18', machine: 'WIMA3', date: '2026-12-10', articleNumber: '112-299', count: 1, overrideUnit: 12 },
+        { id: 'w3-19', machine: 'WIMA3', date: '2026-12-10', articleNumber: '112-335', count: 1, overrideUnit: 12 },
+        { id: 'w3-20', machine: 'WIMA3', date: '2026-12-11', articleNumber: '20108799', count: 1, overrideUnit: null },
+        { id: 'w3-21', machine: 'WIMA3', date: '2026-12-11', articleNumber: '20140810', count: 1, overrideUnit: 12 },
+        { id: 'w3-22', machine: 'WIMA3', date: '2026-12-11', articleNumber: '20108622', count: 2, overrideUnit: 24 },
+        { id: 'w3-23', machine: 'WIMA3', date: '2026-12-11', articleNumber: '112-304', count: 1, overrideUnit: 12 },
+
+        // WIMA5 -> Mo–Fr 0, Sa 60 (15 + 45) => TOTAL Mo.–Fr. 0
+        { id: 'w5-1', machine: 'WIMA5', date: '2026-12-07', articleNumber: '112-272', count: 2, overrideUnit: null },
+        { id: 'w5-2', machine: 'WIMA5', date: '2026-12-07', articleNumber: '20034144', count: 3, overrideUnit: null },
+        { id: 'w5-3', machine: 'WIMA5', date: '2026-12-08', articleNumber: '20034144', count: 1, overrideUnit: null },
+        { id: 'w5-4', machine: 'WIMA5', date: '2026-12-08', articleNumber: '112-272', count: 3, overrideUnit: null },
+        { id: 'w5-5', machine: 'WIMA5', date: '2026-12-08', articleNumber: '112-115', count: 1, overrideUnit: null },
+        { id: 'w5-6', machine: 'WIMA5', date: '2026-12-09', articleNumber: '112-115', count: 2, overrideUnit: null },
+        { id: 'w5-7', machine: 'WIMA5', date: '2026-12-09', articleNumber: '20034144', count: 2, overrideUnit: null },
+        { id: 'w5-8', machine: 'WIMA5', date: '2026-12-09', articleNumber: '112-272', count: 2, overrideUnit: null },
+        { id: 'w5-9', machine: 'WIMA5', date: '2026-12-10', articleNumber: '112-111', count: 1, overrideUnit: null },
+        { id: 'w5-10', machine: 'WIMA5', date: '2026-12-10', articleNumber: '112-106', count: 1, overrideUnit: null },
+        { id: 'w5-11', machine: 'WIMA5', date: '2026-12-10', articleNumber: '20034144', count: 1, overrideUnit: null },
+        { id: 'w5-12', machine: 'WIMA5', date: '2026-12-11', articleNumber: '112-272', count: 1, overrideUnit: null },
+        { id: 'w5-13', machine: 'WIMA5', date: '2026-12-11', articleNumber: '20064359', count: 1, overrideUnit: null },
+        { id: 'w5-14', machine: 'WIMA5', date: '2026-12-11', articleNumber: '20140351', count: 1, overrideUnit: null },
+        { id: 'w5-15', machine: 'WIMA5', date: '2026-12-12', articleNumber: '10007912', count: 1, overrideUnit: 15 },
+        { id: 'w5-16', machine: 'WIMA5', date: '2026-12-12', articleNumber: '112-305', count: 1, overrideUnit: 45 },
+
+        // WIMA6 -> Mo 320, Di 320, Mi 285, Do 320, Fr 320, Sa 0 => TOTAL Mo.–Fr. 1565
+        { id: 'w6-1', machine: 'WIMA6', date: '2026-12-07', articleNumber: '112-285', count: 4, overrideUnit: null },
+        { id: 'w6-2', machine: 'WIMA6', date: '2026-12-08', articleNumber: '112-285', count: 3, overrideUnit: null },
+        { id: 'w6-3', machine: 'WIMA6', date: '2026-12-08', articleNumber: '112-286', count: 1, overrideUnit: null },
+        { id: 'w6-4', machine: 'WIMA6', date: '2026-12-09', articleNumber: '112-285', count: 3, overrideUnit: null },
+        { id: 'w6-5', machine: 'WIMA6', date: '2026-12-09', articleNumber: '20032383', count: 1, overrideUnit: 45 },
+        { id: 'w6-6', machine: 'WIMA6', date: '2026-12-10', articleNumber: '112-285', count: 3, overrideUnit: null },
+        { id: 'w6-7', machine: 'WIMA6', date: '2026-12-10', articleNumber: '112-284', count: 1, overrideUnit: 80 },
+        { id: 'w6-8', machine: 'WIMA6', date: '2026-12-11', articleNumber: '112-283', count: 1, overrideUnit: 80 },
+        { id: 'w6-9', machine: 'WIMA6', date: '2026-12-11', articleNumber: '112-285', count: 3, overrideUnit: null },
+
+        // WIMA7 -> Mo 0, Di 0, Mi 224, Do 192, Fr 0, Sa 0 => TOTAL Mo.–Fr. 416
+        { id: 'w7-1', machine: 'WIMA7', date: '2026-12-07', articleNumber: '112-139', count: 2, overrideUnit: null },
+        { id: 'w7-2', machine: 'WIMA7', date: '2026-12-07', articleNumber: '112-273', count: 2, overrideUnit: null },
+        { id: 'w7-3', machine: 'WIMA7', date: '2026-12-08', articleNumber: '112-139', count: 3, overrideUnit: null },
+        { id: 'w7-4', machine: 'WIMA7', date: '2026-12-08', articleNumber: '20124376', count: 1, overrideUnit: null },
+        { id: 'w7-5', machine: 'WIMA7', date: '2026-12-09', articleNumber: '20034061', count: 3, overrideUnit: null },
+        { id: 'w7-6', machine: 'WIMA7', date: '2026-12-09', articleNumber: '20043251', count: 1, overrideUnit: 80 },
+        { id: 'w7-7', machine: 'WIMA7', date: '2026-12-10', articleNumber: '20034061', count: 2, overrideUnit: null },
+        { id: 'w7-8', machine: 'WIMA7', date: '2026-12-10', articleNumber: '112-097', count: 3, overrideUnit: null },
+        { id: 'w7-9', machine: 'WIMA7', date: '2026-12-10', articleNumber: '112-310', count: 1, overrideUnit: 24 },
+        { id: 'w7-10', machine: 'WIMA7', date: '2026-12-11', articleNumber: '112-139', count: 1, overrideUnit: null },
+        { id: 'w7-11', machine: 'WIMA7', date: '2026-12-11', articleNumber: '112-273', count: 1, overrideUnit: null },
+        { id: 'w7-12', machine: 'WIMA7', date: '2026-12-11', articleNumber: '112-272', count: 2, overrideUnit: null },
+
+        // WIMA8 -> Mo 272, Di 352, Mi 272, Do 352, Fr 176, Sa 0 => TOTAL Mo.–Fr. 1424
+        { id: 'w8-1', machine: 'WIMA8', date: '2026-12-07', articleNumber: '20078151', count: 4, overrideUnit: null },
+        { id: 'w8-2', machine: 'WIMA8', date: '2026-12-07', articleNumber: '112-274', count: 1, overrideUnit: null },
+        { id: 'w8-3', machine: 'WIMA8', date: '2026-12-08', articleNumber: '20078151', count: 4, overrideUnit: null },
+        { id: 'w8-4', machine: 'WIMA8', date: '2026-12-08', articleNumber: '112-274', count: 2, overrideUnit: null },
+        { id: 'w8-5', machine: 'WIMA8', date: '2026-12-09', articleNumber: '20078151', count: 4, overrideUnit: null },
+        { id: 'w8-6', machine: 'WIMA8', date: '2026-12-09', articleNumber: '112-274', count: 1, overrideUnit: null },
+        { id: 'w8-7', machine: 'WIMA8', date: '2026-12-10', articleNumber: '20078151', count: 4, overrideUnit: null },
+        { id: 'w8-8', machine: 'WIMA8', date: '2026-12-10', articleNumber: '112-274', count: 2, overrideUnit: null },
+        { id: 'w8-9', machine: 'WIMA8', date: '2026-12-11', articleNumber: '20078151', count: 1, overrideUnit: null },
+        { id: 'w8-10', machine: 'WIMA8', date: '2026-12-11', articleNumber: '112-274', count: 1, overrideUnit: null },
+        { id: 'w8-11', machine: 'WIMA8', date: '2026-12-11', articleNumber: '20081514', count: 1, overrideUnit: null }
+      ];
+
+      return {
+        weekOffset: 0,
+        rolloverWeekday: 6, // 1 = Mo ... 7 = So, Standard = 6 (Samstag)
+        activeTab: 'overview',
+        selectedMachine: 'WIMA2',
+        articleMachineFilter: 'ALL',
+        articleFilterMissingOnly: false,
+        articleSearch: '',
+        highlightedArticleNumber: null,
+        articles,
+        entries
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialData();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.articles) || !Array.isArray(parsed.entries)) {
+          return createInitialData();
+        }
+        return { ...createInitialData(), ...parsed };
+      } catch (err) {
+        console.error('Fehler beim Laden aus localStorage:', err);
+        return createInitialData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Fehler beim Speichern in localStorage:', err);
+      }
+    }
+
+    /* =========================================================================
+       2. DATUMS-, WOCHEN- & BERECHNUNGSLOGIK
+       ========================================================================= */
+    function parseISODate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatShortDM(dateObj) {
+      return `${dateObj.getDate()}.${dateObj.getMonth() + 1}.`;
+    }
+
+    function formatISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getISOWeekNumber(dateObj) {
+      const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getWeekdayNameDE(dayNum1To7) {
+      const names = {
+        1: 'Montag',
+        2: 'Dienstag',
+        3: 'Mittwoch',
+        4: 'Donnerstag',
+        5: 'Freitag',
+        6: 'Samstag',
+        7: 'Sonntag'
+      };
+      return names[dayNum1To7] || 'Samstag';
+    }
+
+    function getWeekdayShortDE(isoDate) {
+      const d = parseISODate(isoDate);
+      const map = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+      return map[d.getDay()];
+    }
+
+    function isSaturday(isoDate) {
+      return parseISODate(isoDate).getDay() === 6;
+    }
+
+    function isWeekdayMonToFri(isoDate) {
+      const day = parseISODate(isoDate).getDay();
+      return day >= 1 && day <= 5;
+    }
+
+    function getWeekRangeInfo(weekOffset) {
+      const baseMon = parseISODate(BASE_WEEK_START);
+      const mon = new Date(baseMon);
+      mon.setDate(mon.getDate() + (weekOffset * 7));
+      const sat = new Date(mon);
+      sat.setDate(mon.getDate() + 5);
+      const kw = getISOWeekNumber(mon);
+      return {
+        mon,
+        sat,
+        kw,
+        label: `KW ${kw} | ${formatShortDM(mon)} – ${formatShortDM(sat)}${sat.getFullYear()}`
+      };
+    }
+
+    function formatNum(num) {
+      return Number(num || 0).toLocaleString('de-DE');
+    }
+
+    function getArticle(number) {
+      return state.articles.find(a => a.number === number) || null;
+    }
+
+    /**
+     * Liefert die gültige Stück/Einheit für einen Eintrag (abweichend oder Standard aus Artikelstamm).
+     * Gibt null zurück, wenn kein positiver Wert vorhanden ist.
+     */
+    function getEffectiveUnitSize(entry) {
+      if (entry.overrideUnit !== null && entry.overrideUnit !== undefined && entry.overrideUnit !== '') {
+        const val = Number(entry.overrideUnit);
+        return Number.isFinite(val) && val > 0 ? val : null;
+      }
+      const art = getArticle(entry.articleNumber);
+      if (art && art.unitSize !== null && art.unitSize !== undefined && art.unitSize !== '') {
+        const val = Number(art.unitSize);
+        return Number.isFinite(val) && val > 0 ? val : null;
+      }
+      return null;
+    }
+
+    /**
+     * Berechnet die Stückzahl für einen Eintrag. Fehlt Stück/Einheit, wird 0 zurückgegeben.
+     */
+    function getEntryPieces(entry) {
+      const effUnit = getEffectiveUnitSize(entry);
+      if (effUnit === null) return 0;
+      const cnt = Number(entry.count) || 0;
+      return cnt * effUnit;
+    }
+
+    /**
+     * Aggregiert alle Maschinen-, Tages- und Artikelwerte in Echtzeit.
+     */
+    function computeAllMetrics() {
+      const plannedByArticle = {};
+      state.articles.forEach(a => { plannedByArticle[a.number] = 0; });
+
+      const machineStats = {};
+      MACHINES_META.forEach(m => {
+        machineStats[m.id] = {
+          monFriTotal: 0,
+          satTotal: 0,
+          missingCount: 0,
+          daily: {
+            1: { label: 'Mo.', pcs: 0, items: [] },
+            2: { label: 'Di.', pcs: 0, items: [] },
+            3: { label: 'Mi.', pcs: 0, items: [] },
+            4: { label: 'Do.', pcs: 0, items: [] },
+            5: { label: 'Fr.', pcs: 0, items: [] },
+            6: { label: 'Sa.', pcs: 0, items: [] }
+          }
+        };
+      });
+
+      state.entries.forEach(entry => {
+        const effUnit = getEffectiveUnitSize(entry);
+        const pcs = getEntryPieces(entry);
+        const isMissing = effUnit === null;
+
+        if (!plannedByArticle[entry.articleNumber]) plannedByArticle[entry.articleNumber] = 0;
+        plannedByArticle[entry.articleNumber] += pcs;
+
+        const mStat = machineStats[entry.machine];
+        if (!mStat) return;
+
+        if (isMissing) {
+          mStat.missingCount += 1;
+        }
+
+        const dayIdx = parseISODate(entry.date).getDay();
+        if (dayIdx >= 1 && dayIdx <= 6) {
+          mStat.daily[dayIdx].pcs += pcs;
+          const unitLabel = isMissing ? 'fehlt' : `${effUnit}`;
+          mStat.daily[dayIdx].items.push(`${entry.articleNumber} (${entry.count}x · ${unitLabel} = ${pcs})`);
+        }
+
+        if (dayIdx >= 1 && dayIdx <= 5) {
+          mStat.monFriTotal += pcs;
+        } else if (dayIdx === 6) {
+          mStat.satTotal += pcs;
+        }
+      });
+
+      let grandMonFriTotal = 0;
+      let grandSatTotal = 0;
+
+      MACHINES_META.forEach(m => {
+        grandMonFriTotal += machineStats[m.id].monFriTotal;
+        grandSatTotal += machineStats[m.id].satTotal;
+      });
+
+      const missingArticlesCount = state.articles.filter(
+        a => a.unitSize === null || a.unitSize === '' || Number(a.unitSize) <= 0
+      ).length;
+
+      return {
+        plannedByArticle,
+        machineStats,
+        grandMonFriTotal,
+        grandSatTotal,
+        missingArticlesCount
+      };
+    }
+
+    /* =========================================================================
+       3. RENDER-FUNKTIONEN
+       ========================================================================= */
+    function renderAll() {
+      const metrics = computeAllMetrics();
+      updateBadges(metrics);
+      renderOverview(metrics);
+      renderMachinesTab(metrics);
+      renderArticlesTab(metrics);
+    }
+
+    function updateBadges(metrics) {
+      const dBadge = document.getElementById('desktop-missing-badge');
+      const mBadge = document.getElementById('mobile-missing-badge');
+      const count = metrics.missingArticlesCount;
+      if (count > 0) {
+        dBadge.style.display = 'inline-flex';
+        dBadge.textContent = `${count} offen`;
+        mBadge.style.display = 'inline-block';
+        mBadge.textContent = count;
+      } else {
+        dBadge.style.display = 'none';
+        mBadge.style.display = 'none';
+      }
+    }
+
+    function renderOverview(metrics) {
+      const weekInfo = getWeekRangeInfo(state.weekOffset);
+      document.getElementById('week-display-pill').textContent = weekInfo.label;
+      document.getElementById('rollover-day-select').value = String(state.rolloverWeekday);
+      document.getElementById('week-rollover-hint').textContent =
+        `Wochenwechsel-Wochentag: ${state.rolloverWeekday} (${getWeekdayNameDE(state.rolloverWeekday)}) • Basis: KW 50 (07.12.2026)`;
+
+      const total = metrics.grandMonFriTotal;
+      document.getElementById('kpi-total-pcs').textContent = formatNum(total);
+      document.getElementById('kpi-sat-badge').textContent =
+        `Sa. (nicht im TOTAL): ${formatNum(metrics.grandSatTotal)} Stück`;
+
+      const sollEl = document.getElementById('kpi-soll-status');
+      if (total < SOLL_MIN) {
+        const diff = SOLL_MIN - total;
+        sollEl.innerHTML = `<span class="badge badge-rose tabular-nums">Unter Soll: −${formatNum(diff)} Stück</span>`;
+      } else {
+        const diff = total - SOLL_MIN;
+        sollEl.innerHTML = `<span class="badge badge-emerald tabular-nums">Über Soll: +${formatNum(diff)} Stück</span>`;
+      }
+
+      const pctMax = ((total / HOECHST_MAX) * 100).toFixed(1);
+      document.getElementById('kpi-max-pct').textContent =
+        `${pctMax}% von Höchstleistung (${formatNum(HOECHST_MAX)} Stück)`;
+
+      const fillEl = document.getElementById('capacity-progress-fill');
+      const ratioBadge = document.getElementById('progress-ratio-badge');
+      const barWidth = Math.min(100, Math.max(0, (total / HOECHST_MAX) * 100));
+      fillEl.style.width = `${barWidth}%`;
+
+      if (total < SOLL_MIN) {
+        fillEl.style.background = 'linear-gradient(90deg, #f59e0b 0%, #e11d48 100%)';
+      } else if (total <= HOECHST_MAX) {
+        fillEl.style.background = 'linear-gradient(90deg, #059669 0%, #4f46e5 100%)';
+      } else {
+        fillEl.style.background = 'linear-gradient(90deg, #4f46e5 0%, #e11d48 100%)';
+      }
+      ratioBadge.textContent = `${formatNum(total)} / ${formatNum(HOECHST_MAX)} (${pctMax}%)`;
+
+      const grid = document.getElementById('overview-machines-grid');
+      grid.innerHTML = MACHINES_META.map(m => {
+        const st = metrics.machineStats[m.id];
+        const warnHtml = st.missingCount > 0
+          ? `<span class="badge badge-rose">⚠️ ${st.missingCount} ohne Stk/Einh</span>`
+          : `<span class="badge badge-emerald">✓ Vollständig</span>`;
+
+        const satHtml = `<span class="badge badge-amber tabular-nums">Sa. (nicht im TOTAL): ${formatNum(st.satTotal)}</span>`;
+
+        const daysHtml = [1, 2, 3, 4, 5].map(d => `
+          <div class="day-mini">
+            <div class="day-mini-lbl">${st.daily[d].label}</div>
+            <div class="day-mini-val tabular-nums">${formatNum(st.daily[d].pcs)}</div>
+          </div>
+        `).join('');
+
+        return `
+          <article class="machine-card" data-open-machine="${m.id}" tabindex="0" role="button" aria-label="${m.name} öffnen">
+            <div>
+              <div class="machine-card-top">
+                <div>
+                  <h3 class="machine-name">${m.name}</h3>
+                  <div class="machine-profile">${m.profile}</div>
+                </div>
+                <div class="machine-total-box">
+                  <div class="machine-total-num tabular-nums">${formatNum(st.monFriTotal)}</div>
+                  <div class="machine-total-lbl">Mo.–Fr. TOTAL</div>
+                </div>
+              </div>
+              <div class="machine-days-strip" style="margin-top:10px;">${daysHtml}</div>
+            </div>
+            <div class="machine-card-footer">
+              ${satHtml}
+              ${warnHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-open-machine]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedMachine = el.dataset.openMachine;
+          switchTab('machines');
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            state.selectedMachine = el.dataset.openMachine;
+            switchTab('machines');
+          }
+        });
+      });
+    }
+
+    function renderMachinesTab(metrics) {
+      const pillsContainer = document.getElementById('machine-selector-pills');
+      pillsContainer.innerHTML = MACHINES_META.map(m => {
+        const st = metrics.machineStats[m.id];
+        const isActive = state.selectedMachine === m.id;
+        return `
+          <button type="button" class="machine-pill ${isActive ? 'active' : ''}" data-select-machine="${m.id}">
+            <div class="pill-title">
+              <span>${m.name}</span>
+              ${st.missingCount > 0 ? `<span class="badge badge-rose" style="padding:1px 6px;font-size:10px;">! ${st.missingCount}</span>` : ''}
+            </div>
+            <div class="pill-sub">${m.profile}</div>
+            <div class="pill-total tabular-nums">${formatNum(st.monFriTotal)} Stück</div>
+          </button>
+        `;
+      }).join('');
+
+      pillsContainer.querySelectorAll('[data-select-machine]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedMachine = btn.dataset.selectMachine;
+          saveState();
+          renderMachinesTab(computeAllMetrics());
+        });
+      });
+
+      const meta = MACHINES_META.find(m => m.id === state.selectedMachine) || MACHINES_META[0];
+      const st = metrics.machineStats[meta.id];
+      const weekInfo = getWeekRangeInfo(state.weekOffset);
+
+      document.getElementById('active-machine-title').textContent = meta.name;
+      document.getElementById('active-machine-profile').textContent = `${meta.profile} • ${weekInfo.label}`;
+      document.getElementById('active-machine-total-badge').textContent =
+        `TOTAL Mo.–Fr.: ${formatNum(st.monFriTotal)} Stück`;
+      document.getElementById('active-machine-sat-badge').textContent =
+        `Sa. (nicht im TOTAL): ${formatNum(st.satTotal)} Stück`;
+
+      const artSelect = document.getElementById('new-entry-article');
+      const currentSelectedArt = artSelect.value;
+      artSelect.innerHTML = state.articles.map(a => {
+        const unitText = a.unitSize ? `${a.unitSize} Stk/Einh` : 'Stk/Einh fehlt';
+        return `<option value="${a.number}">${a.number} (${a.machine} • ${unitText})</option>`;
+      }).join('');
+      if (currentSelectedArt && state.articles.some(a => a.number === currentSelectedArt)) {
+        artSelect.value = currentSelectedArt;
+      }
+
+      const dateInput = document.getElementById('new-entry-date');
+      if (!dateInput.value) {
+        dateInput.value = formatISO(weekInfo.mon);
+      }
+
+      const dailyGrid = document.getElementById('machine-daily-grid');
+      dailyGrid.innerHTML = [1, 2, 3, 4, 5, 6].map((dayNum, idx) => {
+        const dObj = new Date(weekInfo.mon);
+        dObj.setDate(weekInfo.mon.getDate() + idx);
+        const dayData = st.daily[dayNum];
+        const isSat = dayNum === 6;
+        const summaryText = dayData.items.length > 0 ? dayData.items.join(', ') : 'Keine Einträge';
+        return `
+          <div class="daily-box ${isSat ? 'saturday' : ''}">
+            <div class="daily-box-head">
+              <span>${dayData.label} ${formatShortDM(dObj)}</span>
+              <span>${isSat ? 'Nicht im TOTAL' : 'Mo.–Fr.'}</span>
+            </div>
+            <div class="daily-box-pcs tabular-nums">${formatNum(dayData.pcs)} Stück</div>
+            <div class="daily-box-summary">${summaryText}</div>
+          </div>
+        `;
+      }).join('');
+
+      const machineEntries = state.entries.filter(e => e.machine === meta.id);
+      const tbody = document.getElementById('machine-entries-tbody');
+      const mobileList = document.getElementById('machine-entries-mobile');
+
+      if (machineEntries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Keine Einträge für ${meta.name} vorhanden.</td></tr>`;
+        mobileList.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:16px;font-size:13px;">Keine Einträge für ${meta.name} vorhanden.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = machineEntries.map(entry => {
+        const effUnit = getEffectiveUnitSize(entry);
+        const pcs = getEntryPieces(entry);
+        const isMissing = effUnit === null;
+        const satNote = isSaturday(entry.date) ? `<span class="badge badge-amber" style="margin-left:4px;">Sa. (extern)</span>` : '';
+        const dmStr = formatShortDM(parseISODate(entry.date));
+
+        return `
+          <tr class="${isMissing ? 'row-missing' : ''}">
+            <td class="tabular-nums"><strong>${getWeekdayShortDE(entry.date)} ${dmStr}</strong>${satNote}</td>
+            <td><strong>${entry.articleNumber}</strong></td>
+            <td style="text-align:right;width:105px;">
+              <input type="number" min="0" step="1" class="input input-compact tabular-nums entry-count-input"
+                data-entry-id="${entry.id}" value="${entry.count ?? 0}" style="width:82px;text-align:right;" />
+            </td>
+            <td style="text-align:right;width:120px;">
+              <input type="number" min="1" step="1" class="input input-compact tabular-nums entry-override-input"
+                data-entry-id="${entry.id}" value="${entry.overrideUnit ?? ''}" placeholder="Standard" style="width:92px;text-align:right;" />
+            </td>
+            <td style="text-align:right;" class="tabular-nums">
+              ${isMissing ? `<span class="badge badge-rose">Fehlt</span>` : `${formatNum(effUnit)}`}
+            </td>
+            <td style="text-align:right;font-weight:800;" class="tabular-nums">${formatNum(pcs)}</td>
+            <td style="text-align:center;">
+              <div style="display:inline-flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;">
+                ${isMissing ? `<button type="button" class="btn btn-sm btn-soft-indigo jump-to-article-btn" data-number="${entry.articleNumber}">Stk/Einh setzen</button>` : ''}
+                <button type="button" class="btn btn-sm btn-soft-rose delete-entry-btn" data-entry-id="${entry.id}" title="Eintrag löschen">Löschen</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = machineEntries.map(entry => {
+        const effUnit = getEffectiveUnitSize(entry);
+        const pcs = getEntryPieces(entry);
+        const isMissing = effUnit === null;
+        const dmStr = formatShortDM(parseISODate(entry.date));
+
+        return `
+          <div class="entry-mobile-card ${isMissing ? 'row-missing' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14px;">${entry.articleNumber}</strong>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${getWeekdayShortDE(entry.date)} ${dmStr}</span>
+              </div>
+              <span class="badge ${isMissing ? 'badge-rose' : 'badge-indigo'} tabular-nums">${formatNum(pcs)} Stück</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div>
+                <label style="font-size:11px;color:var(--text-secondary);display:block;">Anzahl (x)</label>
+                <input type="number" min="0" step="1" class="input input-compact tabular-nums entry-count-input"
+                  data-entry-id="${entry.id}" value="${entry.count ?? 0}" />
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-secondary);display:block;">Abw. Stück/Einheit</label>
+                <input type="number" min="1" step="1" class="input input-compact tabular-nums entry-override-input"
+                  data-entry-id="${entry.id}" value="${entry.overrideUnit ?? ''}" placeholder="${effUnit ?? 'Fehlt'}" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-size:11.5px;color:var(--text-secondary);">
+                ${isMissing ? '⚠️ Stück/Einheit fehlt (0 Stück)' : `Stück/Einheit: ${effUnit}`}
+              </span>
+              <div style="display:flex;gap:6px;">
+                ${isMissing ? `<button type="button" class="btn btn-sm btn-soft-indigo jump-to-article-btn" data-number="${entry.articleNumber}">Artikel</button>` : ''}
+                <button type="button" class="btn btn-sm btn-soft-rose delete-entry-btn" data-entry-id="${entry.id}">Löschen</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bindEntryEvents();
+    }
+
+    function bindEntryEvents() {
+      document.querySelectorAll('.entry-count-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const id = e.target.dataset.entryId;
+          const entry = state.entries.find(x => x.id === id);
+          if (!entry) return;
+          const parsed = parseInt(e.target.value, 10);
+          entry.count = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          saveState();
+          renderAll();
+          showToast('Anzahl aktualisiert');
+        });
+      });
+
+      document.querySelectorAll('.entry-override-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const id = e.target.dataset.entryId;
+          const entry = state.entries.find(x => x.id === id);
+          if (!entry) return;
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            entry.overrideUnit = null;
+          } else {
+            const parsed = parseInt(raw, 10);
+            entry.overrideUnit = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+          }
+          saveState();
+          renderAll();
+          showToast('Abweichende Stück/Einheit gespeichert');
+        });
+      });
+
+      document.querySelectorAll('.delete-entry-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.entryId;
+          openConfirmModal(
+            'Eintrag löschen',
+            'Möchten Sie diesen Tageseintrag wirklich aus dem Wochenplan löschen?',
+            () => {
+              state.entries = state.entries.filter(x => x.id !== id);
+              saveState();
+              renderAll();
+              showToast('Eintrag gelöscht');
+            }
+          );
+        });
+      });
+
+      document.querySelectorAll('.jump-to-article-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const num = e.currentTarget.dataset.number;
+          state.highlightedArticleNumber = num;
+          state.articleFilterMissingOnly = false;
+          state.articleMachineFilter = 'ALL';
+          state.articleSearch = '';
+          document.getElementById('article-search-input').value = '';
+          document.getElementById('article-machine-filter').value = 'ALL';
+          updateFilterMissingButtonUI();
+          switchTab('articles');
+        });
+      });
+    }
+
+    function renderArticlesTab(metrics) {
+      const searchVal = (state.articleSearch || '').trim().toLowerCase();
+      const machineFilter = state.articleMachineFilter;
+      const missingOnly = state.articleFilterMissingOnly;
+
+      const filtered = state.articles.filter(a => {
+        const isMissing = a.unitSize === null || a.unitSize === '' || Number(a.unitSize) <= 0;
+        if (missingOnly && !isMissing) return false;
+        if (machineFilter !== 'ALL' && a.machine !== machineFilter) return false;
+        if (searchVal) {
+          const haystack = `${a.number} ${a.machine} ${a.desc || ''}`.toLowerCase();
+          if (!haystack.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('articles-tbody');
+      const mobileList = document.getElementById('articles-mobile');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px;">Keine passenden Artikel gefunden.</td></tr>`;
+        mobileList.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:16px;font-size:13px;">Keine passenden Artikel gefunden.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(art => {
+        const isMissing = art.unitSize === null || art.unitSize === '' || Number(art.unitSize) <= 0;
+        const planned = metrics.plannedByArticle[art.number] || 0;
+        const hasOrder = art.orderQty !== null && art.orderQty !== undefined && art.orderQty !== '';
+        const restText = hasOrder ? formatNum((Number(art.orderQty) || 0) - planned) : '–';
+        const flashClass = state.highlightedArticleNumber === art.number ? 'highlight-flash' : '';
+
+        return `
+          <tr class="${isMissing ? 'row-missing' : ''} ${flashClass}" id="art-row-${CSS.escape(art.number)}">
+            <td><strong>${art.number}</strong></td>
+            <td><span class="badge badge-slate">${art.machine}</span></td>
+            <td style="color:var(--text-secondary);">${art.desc || '–'}</td>
+            <td style="text-align:right;">
+              <input type="number" min="1" step="1" class="input input-compact tabular-nums art-unit-input"
+                data-number="${art.number}" value="${art.unitSize ?? ''}" placeholder="Fehlt"
+                style="width:100px;text-align:right;${isMissing ? 'border-color:var(--accent-rose);background:#fff;' : ''}" />
+            </td>
+            <td style="text-align:right;">
+              <input type="number" min="0" step="1" class="input input-compact tabular-nums art-order-input"
+                data-number="${art.number}" value="${art.orderQty ?? ''}" placeholder="Optional"
+                style="width:105px;text-align:right;" />
+            </td>
+            <td style="text-align:right;font-weight:700;" class="tabular-nums">${formatNum(planned)}</td>
+            <td style="text-align:right;" class="tabular-nums">${restText}</td>
+            <td style="text-align:center;">
+              ${isMissing ? `<span class="badge badge-rose">Stück/Einheit fehlt</span>` : `<span class="badge badge-emerald">OK</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = filtered.map(art => {
+        const isMissing = art.unitSize === null || art.unitSize === '' || Number(art.unitSize) <= 0;
+        const planned = metrics.plannedByArticle[art.number] || 0;
+        const hasOrder = art.orderQty !== null && art.orderQty !== undefined && art.orderQty !== '';
+        const restText = hasOrder ? formatNum((Number(art.orderQty) || 0) - planned) : '–';
+        const flashClass = state.highlightedArticleNumber === art.number ? 'highlight-flash' : '';
+
+        return `
+          <div class="entry-mobile-card ${isMissing ? 'row-missing' : ''} ${flashClass}" id="art-card-${CSS.escape(art.number)}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;">${art.number}</strong>
+                <span class="badge badge-slate" style="margin-left:6px;">${art.machine}</span>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${art.desc || '–'}</div>
+              </div>
+              ${isMissing ? `<span class="badge badge-rose">Fehlt</span>` : `<span class="badge badge-emerald">OK</span>`}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div>
+                <label style="font-size:11px;color:var(--text-secondary);display:block;">Stück pro Einheit</label>
+                <input type="number" min="1" step="1" class="input input-compact tabular-nums art-unit-input"
+                  data-number="${art.number}" value="${art.unitSize ?? ''}" placeholder="Fehlt" />
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-secondary);display:block;">Auftragsmenge</label>
+                <input type="number" min="0" step="1" class="input input-compact tabular-nums art-order-input"
+                  data-number="${art.number}" value="${art.orderQty ?? ''}" placeholder="Optional" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);" class="tabular-nums">
+              <span>Geplant (Stück): <strong style="color:var(--text-primary);">${formatNum(planned)}</strong></span>
+              <span>Rest (Stück): <strong style="color:var(--text-primary);">${restText}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (state.highlightedArticleNumber) {
+        const target = document.getElementById(`art-row-${CSS.escape(state.highlightedArticleNumber)}`)
+          || document.getElementById(`art-card-${CSS.escape(state.highlightedArticleNumber)}`);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        state.highlightedArticleNumber = null;
+      }
+
+      bindArticleEvents();
+    }
+
+    function bindArticleEvents() {
+      document.querySelectorAll('.art-unit-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const num = e.target.dataset.number;
+          const art = getArticle(num);
+          if (!art) return;
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            art.unitSize = null;
+          } else {
+            const parsed = parseInt(raw, 10);
+            art.unitSize = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+          }
+          saveState();
+          renderAll();
+          showToast(`Stück/Einheit für ${num} aktualisiert`);
+        });
+      });
+
+      document.querySelectorAll('.art-order-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const num = e.target.dataset.number;
+          const art = getArticle(num);
+          if (!art) return;
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            art.orderQty = null;
+          } else {
+            const parsed = parseInt(raw, 10);
+            art.orderQty = Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+          }
+          saveState();
+          renderAll();
+          showToast(`Auftragsmenge für ${num} aktualisiert`);
+        });
+      });
+    }
+
+    /* =========================================================================
+       4. NAVIGATION, AKTIONEN, EXPORT & ZURÜCKSETZEN
+       ========================================================================= */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+
+      document.querySelectorAll('.tab-view').forEach(sec => {
+        sec.style.display = 'none';
+      });
+      const activeSec = document.getElementById(`view-${tabName}`);
+      if (activeSec) activeSec.style.display = 'block';
+
+      document.querySelectorAll('.desktop-nav-btn, .bottom-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function updateFilterMissingButtonUI() {
+      const btn = document.getElementById('btn-filter-missing');
+      if (state.articleFilterMissingOnly) {
+        btn.classList.add('btn-soft-rose');
+      } else {
+        btn.classList.remove('btn-soft-rose');
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+
+    let pendingConfirmCallback = null;
+    function openConfirmModal(title, text, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-text').textContent = text;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      document.getElementById('confirm-modal').classList.remove('open');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const weekInfo = getWeekRangeInfo(state.weekOffset);
+      const payload = {
+        app: 'WIMA Wochenplan App',
+        exportedAt: new Date().toISOString(),
+        calendarWeek: weekInfo.label,
+        weekOffset: state.weekOffset,
+        rolloverWeekday: state.rolloverWeekday,
+        metrics: computeAllMetrics(),
+        articles: state.articles,
+        entries: state.entries
+      };
+      downloadFile(`WIMA_Wochenplan_KW${weekInfo.kw}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('JSON-Datei exportiert');
+    }
+
+    function exportCSV() {
+      const weekInfo = getWeekRangeInfo(state.weekOffset);
+      const rows = [
+        ['Maschine', 'Datum', 'Wochentag', 'Artikelnummer', 'Anzahl', 'Stueck_pro_Einheit', 'Stueck_gesamt', 'Im_TOTAL_Mo_Fr']
+      ];
+      state.entries.forEach(entry => {
+        const effUnit = getEffectiveUnitSize(entry) ?? 'FEHLT';
+        const pcs = getEntryPieces(entry);
+        const inTotal = isWeekdayMonToFri(entry.date) ? 'JA' : 'NEIN (Sa.)';
+        rows.push([
+          entry.machine,
+          entry.date,
+          getWeekdayShortDE(entry.date),
+          entry.articleNumber,
+          entry.count ?? 0,
+          effUnit,
+          pcs,
+          inTotal
+        ]);
+      });
+      const csvContent = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+      downloadFile(`WIMA_Wochenplan_KW${weekInfo.kw}.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+      showToast('CSV-Datei exportiert');
+    }
+
+    function triggerResetConfirm() {
+      openConfirmModal(
+        'Daten zurücksetzen',
+        'Alle lokalen Änderungen werden verworfen und die Ausgangsdaten für KW 50 (7.12. – 12.12.2026) wiederhergestellt.',
+        () => {
+          state = createInitialData();
+          saveState();
+          updateFilterMissingButtonUI();
+          switchTab('overview');
+          showToast('Ausgangsdaten wiederhergestellt');
+        }
+      );
+    }
+
+    function initEvents() {
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-back-overview').addEventListener('click', () => switchTab('overview'));
+
+      document.getElementById('btn-header-json').addEventListener('click', exportJSON);
+      document.getElementById('btn-header-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-header-reset').addEventListener('click', triggerResetConfirm);
+
+      // Wochenverschiebung & Wochenwechsel-Wochentag
+      document.getElementById('btn-week-prev').addEventListener('click', () => {
+        state.weekOffset -= 1;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-week-current').addEventListener('click', () => {
+        state.weekOffset = 0;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-week-next').addEventListener('click', () => {
+        state.weekOffset += 1;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('rollover-day-select').addEventListener('change', (e) => {
+        state.rolloverWeekday = parseInt(e.target.value, 10) || 6;
+        saveState();
+        renderAll();
+        showToast(`Wochenwechsel-Wochentag: ${state.rolloverWeekday} (${getWeekdayNameDE(state.rolloverWeekday)})`);
+      });
+
+      // Neuen Eintrag hinzufügen
+      document.getElementById('add-entry-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dateVal = document.getElementById('new-entry-date').value;
+        const artNum = document.getElementById('new-entry-article').value;
+        const countVal = parseInt(document.getElementById('new-entry-count').value, 10);
+        const overrideRaw = document.getElementById('new-entry-override').value.trim();
+        const overrideVal = overrideRaw === '' ? null : (parseInt(overrideRaw, 10) || null);
+
+        if (!dateVal || !artNum || !Number.isFinite(countVal) || countVal < 1) {
+          showToast('Bitte Datum, Artikel und eine gültige Anzahl angeben');
+          return;
+        }
+
+        state.entries.push({
+          id: `e-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          machine: state.selectedMachine,
+          date: dateVal,
+          articleNumber: artNum,
+          count: countVal,
+          overrideUnit: overrideVal
+        });
+
+        document.getElementById('new-entry-override').value = '';
+        saveState();
+        renderAll();
+        showToast(`Eintrag für ${state.selectedMachine} hinzugefügt`);
+      });
+
+      // Artikel-Filter & Suche
+      document.getElementById('article-search-input').addEventListener('input', (e) => {
+        state.articleSearch = e.target.value;
+        renderArticlesTab(computeAllMetrics());
+      });
+
+      document.getElementById('article-machine-filter').addEventListener('change', (e) => {
+        state.articleMachineFilter = e.target.value;
+        renderArticlesTab(computeAllMetrics());
+      });
+
+      document.getElementById('btn-filter-missing').addEventListener('click', () => {
+        state.articleFilterMissingOnly = !state.articleFilterMissingOnly;
+        updateFilterMissingButtonUI();
+        renderArticlesTab(computeAllMetrics());
+      });
+
+      // Neuen Artikel anlegen
+      document.getElementById('btn-toggle-add-article').addEventListener('click', () => {
+        const form = document.getElementById('add-article-form');
+        form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+      });
+
+      document.getElementById('add-article-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const number = document.getElementById('new-art-number').value.trim();
+        const machine = document.getElementById('new-art-machine').value;
+        const desc = document.getElementById('new-art-desc').value.trim();
+        const unitRaw = document.getElementById('new-art-unit').value.trim();
+
+        if (!number) return;
+        if (state.articles.some(a => a.number.toLowerCase() === number.toLowerCase())) {
+          showToast('Diese Artikelnummer existiert bereits');
+          return;
+        }
+
+        const unitSize = unitRaw === '' ? null : (parseInt(unitRaw, 10) > 0 ? parseInt(unitRaw, 10) : null);
+        state.articles.push({ number, machine, desc, unitSize, orderQty: null });
+        state.articles.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+
+        e.target.reset();
+        e.target.style.display = 'none';
+        saveState();
+        renderAll();
+        showToast(`Artikel ${number} angelegt`);
+      });
+
+      // Bestätigungsdialog
+      document.getElementById('confirm-modal-cancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') {
+          pendingConfirmCallback();
+        }
+        closeConfirmModal();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') closeConfirmModal();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      updateFilterMissingButtonUI();
+      switchTab(state.activeTab || 'overview');
+    });
+  </script>
+</body>
+</html>
